@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>APEX HABITS — Top 1% System</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:#080808;color:#e8e8e8;font-family:'Syne',sans-serif;min-height:100vh}
+  ::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:#111}::-webkit-scrollbar-thumb{background:#333;border-radius:2px}
+  input,select,textarea,button{font-family:'Syne',sans-serif}
+  input[type=range]{accent-color:#f5c518}
+
+  /* Layout */
+  #sidebar{width:220px;background:#0c0c0c;border-right:1px solid #1a1a1a;display:flex;flex-direction:column;padding:24px 0;position:fixed;top:0;left:0;bottom:0;z-index:100;overflow-y:auto}
+  #main{margin-left:220px;padding:32px 36px;min-height:100vh}
+  #mobile-topbar{display:none;position:fixed;top:0;left:0;right:0;z-index:100;background:#0c0c0c;border-bottom:1px solid #1a1a1a;padding:12px 16px;align-items:center;justify-content:space-between}
+  #mobile-bottomnav{display:none;position:fixed;bottom:0;left:0;right:0;z-index:100;background:#0c0c0c;border-top:1px solid #1a1a1a;padding:8px 0 12px;justify-content:space-around;align-items:center}
+  @media(max-width:768px){
+    #sidebar{display:none!important}
+    #mobile-topbar{display:flex!important}
+    #mobile-bottomnav{display:flex!important}
+    #main{margin-left:0!important;padding:70px 14px 88px!important}
+  }
+
+  /* Cards & common */
+  .card{background:#111;border-radius:14px;border:1px solid #1e1e1e;padding:22px;transition:all .2s}
+  .habit-card{display:flex;align-items:center;gap:14px;padding:15px 18px;background:#111;border-radius:12px;margin-bottom:8px;border:1px solid #1e1e1e;transition:all .2s;cursor:default}
+  .habit-card:hover{transform:translateY(-1px);box-shadow:0 8px 32px rgba(0,0,0,.5)}
+  .check-ring{width:32px;height:32px;border-radius:50%;border:2.5px solid #444;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:all .2s;font-size:14px;font-weight:900;-webkit-tap-highlight-color:transparent;user-select:none}
+  .check-ring:hover{opacity:.8;transform:scale(1.08)}
+  .tag{padding:3px 9px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:1px;font-family:'DM Mono',monospace;display:inline-flex;align-items:center}
+  .mono{font-family:'DM Mono',monospace}
+  .label-sm{font-size:11px;font-weight:700;color:#555;margin-bottom:6px;display:block;text-transform:uppercase;letter-spacing:1.5px;font-family:'DM Mono',monospace}
+  .divider{height:1px;background:#1a1a1a;margin:24px 0}
+  .input-field{width:100%;padding:11px 14px;border:1px solid #2a2a2a;border-radius:8px;font-size:14px;background:#0c0c0c;color:#e8e8e8;outline:none}
+  .select-field{padding:11px 14px;border:1px solid #2a2a2a;border-radius:8px;font-size:13px;background:#0c0c0c;color:#e8e8e8;cursor:pointer;outline:none;width:100%}
+  textarea.input-field{resize:vertical;line-height:1.6}
+
+  /* Buttons */
+  .btn-gold{background:#f5c518;color:#080808;border:none;border-radius:8px;padding:10px 20px;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s;-webkit-tap-highlight-color:transparent;user-select:none}
+  .btn-gold:hover{background:#ffd84d}
+  .btn-outline{background:transparent;color:#555;border:1px solid #2a2a2a;border-radius:8px;padding:10px 20px;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s}
+  .btn-outline:hover{border-color:#555;color:#888}
+  .btn-dark{background:#1a1a1a;color:#888;border:none;border-radius:8px;padding:10px 20px;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s}
+
+  /* Nav */
+  .nav-btn{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;border:none;background:transparent;color:#555;font-weight:500;font-size:14px;cursor:pointer;width:100%;text-align:left;font-family:'Syne',sans-serif;margin-bottom:3px;transition:all .15s}
+  .nav-btn:hover{background:#1a1a1a;color:#888}
+  .nav-btn.active{background:#1a1a1a;color:#fff;font-weight:700}
+  .nav-icon{font-size:18px;color:#888;font-weight:700;line-height:1}
+  .nav-btn.active .nav-icon{color:#f5c518;filter:none}
+
+  /* Mobile nav btns */
+  .mob-nav-btn{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:none;cursor:pointer;padding:6px 8px;border-radius:10px;flex:1;transition:all .15s;-webkit-tap-highlight-color:rgba(245,197,24,.15)}
+  .mob-nav-btn span:first-child{font-size:22px;opacity:.4;line-height:1}
+  .mob-nav-btn span:last-child{font-size:9px;font-weight:700;color:#555;letter-spacing:.5px}
+  .mob-nav-btn.active span:first-child{opacity:1;filter:none}
+  .mob-nav-btn.active span:last-child{color:#f5c518}.mob-nav-btn.active{background:rgba(245,197,24,.08)}
+
+  /* Views */
+  .view{display:none;animation:slideUp .4s ease both}
+  .view.active{display:block}
+  @keyframes slideUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @keyframes toastIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+
+  /* Toast */
+  #toast{position:fixed;top:20px;right:20px;z-index:9999;padding:12px 18px;border-radius:10px;font-size:13px;font-weight:700;max-width:300px;display:none;animation:toastIn .3s ease both}
+
+  /* Modal */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:999;backdrop-filter:blur(8px)}
+  .modal-box{background:#111;border:1px solid #2a2a2a;border-radius:20px;padding:32px;width:520px;max-width:95vw;max-height:90vh;overflow-y:auto}
+
+  /* Progress ring */
+  .ring-wrap{position:relative}
+  .ring-wrap .ring-inner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+
+  /* Stat cards */
+  .stat-card{background:#111;border-radius:14px;padding:20px 22px;flex:1;min-width:140px}
+
+  /* Table */
+  table{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:13px}
+  th{text-align:left;padding:8px 14px;color:#555;font-weight:700;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:1px}
+  td{padding:12px 14px;background:#111}
+  td:first-child{border-radius:10px 0 0 10px}
+  td:last-child{border-radius:0 10px 10px 0}
+
+  /* Library card */
+  .lib-card{background:#111;border:1px solid #1e1e1e;border-radius:12px;padding:16px;cursor:pointer;transition:all .2s}
+  .lib-card:hover{border-color:#333;background:#141414}
+
+  /* Filter pills */
+  .filter-pill{padding:7px 14px;border-radius:20px;border:1px solid #2a2a2a;background:transparent;color:#555;font-size:12px;font-weight:700;cursor:pointer;font-family:'Syne',sans-serif;transition:all .15s}
+  .filter-pill:hover{opacity:.8}
+  .filter-pill.active{border-color:var(--pill-color)!important;background:var(--pill-bg)!important;color:var(--pill-color)!important}
+
+  /* Sparkbar */
+  .spark-bar{display:flex;gap:2px;align-items:flex-end;height:24px;flex-shrink:0}
+  .spark-bar div{width:6px;border-radius:2px;transition:height .4s ease}
+
+  /* Grid helpers */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:600px){.grid2{grid-template-columns:1fr}}
+  .cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+  .lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+  .stat-row{display:flex;gap:14px;margin-bottom:24px;flex-wrap:wrap}
+  .dash-row{display:flex;gap:20px;flex-wrap:wrap}
+  .ring-cell{flex:0 0 200px;background:#111;border:1px solid #1e1e1e;border-radius:14px;padding:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+  @media(max-width:600px){.ring-cell{flex:1 1 100%}}
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- MOBILE TOP BAR -->
+<div id="mobile-topbar">
+  <div>
+    <div style="font-size:16px;font-weight:800;color:#fff;letter-spacing:-.5px">APEX HABITS</div>
+    <div style="font-size:9px;color:#444;font-family:'DM Mono',monospace;letter-spacing:2px">TOP 1% SYSTEM</div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <div id="mob-pct" style="font-family:'DM Mono',monospace;font-size:12px;color:#f5c518;font-weight:700">0%</div>
+    <button class="btn-gold" style="padding:8px 14px;font-size:12px" onclick="openAddModal()">+ Add</button>
+  </div>
+</div>
+
+<!-- DESKTOP SIDEBAR -->
+<div id="sidebar">
+  <div style="padding:0 20px 24px;border-bottom:1px solid #1a1a1a">
+    <div style="font-size:18px;font-weight:800;color:#fff;letter-spacing:-.5px">APEX HABITS</div>
+    <div style="font-size:10px;color:#444;font-family:'DM Mono',monospace;letter-spacing:2px;margin-top:3px">TOP 1% SYSTEM</div>
+  </div>
+  <div style="padding:20px 12px;flex:1">
+    <button class="nav-btn active" data-view="dashboard" onclick="switchView('dashboard')"><span class="nav-icon">🏠</span>Dashboard</button>
+    <button class="nav-btn" data-view="daily" onclick="switchView('daily')"><span class="nav-icon">📅</span>Daily</button>
+    <button class="nav-btn" data-view="weekly" onclick="switchView('weekly')"><span class="nav-icon">📆</span>Weekly</button>
+    <button class="nav-btn" data-view="analytics" onclick="switchView('analytics')"><span class="nav-icon">📊</span>Analytics</button>
+    <button class="nav-btn" data-view="library" onclick="switchView('library')"><span class="nav-icon">📚</span>Library</button>
+    <button class="nav-btn" data-view="reflect" onclick="switchView('reflect')"><span class="nav-icon">✍️</span>Reflect</button>
+  </div>
+  <div style="padding:16px 20px;border-top:1px solid #1a1a1a">
+    <div class="mono" style="font-size:10px;color:#444;margin-bottom:10px;letter-spacing:1px">TODAY</div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+      <div style="flex:1;height:4px;background:#1e1e1e;border-radius:2px"><div id="sidebar-prog" style="height:100%;width:0%;background:#f5c518;border-radius:2px;transition:width .8s ease"></div></div>
+      <span id="sidebar-pct" class="mono" style="font-size:12px;color:#fff;font-weight:700">0%</span>
+    </div>
+    <div id="sidebar-count" class="mono" style="font-size:11px;color:#555">0/0 habits done</div>
+  </div>
+  <div style="padding:12px 20px">
+    <button class="btn-gold" style="width:100%;text-align:center" onclick="openAddModal()">+ Add Habit</button>
+  </div>
+</div>
+
+<!-- MOBILE BOTTOM NAV -->
+<div id="mobile-bottomnav">
+  <button class="mob-nav-btn active" data-view="dashboard" onclick="switchView('dashboard')"><span>🏠</span><span>Dashboard</span></button>
+  <button class="mob-nav-btn" data-view="daily" onclick="switchView('daily')"><span>📅</span><span>Daily</span></button>
+  <button class="mob-nav-btn" data-view="weekly" onclick="switchView('weekly')"><span>📆</span><span>Weekly</span></button>
+  <button class="mob-nav-btn" data-view="analytics" onclick="switchView('analytics')"><span>📊</span><span>Analytics</span></button>
+  <button class="mob-nav-btn" data-view="library" onclick="switchView('library')"><span>📚</span><span>Library</span></button>
+  <button class="mob-nav-btn" data-view="reflect" onclick="switchView('reflect')"><span>✍️</span><span>Reflect</span></button>
+</div>
+
+<!-- MAIN CONTENT -->
+<div id="main">
+
+  <!-- DASHBOARD -->
+  <div id="view-dashboard" class="view active">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;flex-wrap:wrap;gap:10px">
+      <div>
+        <div style="font-size:26px;font-weight:800;color:#fff;letter-spacing:-.5px">Command Center</div>
+        <div id="dash-date" class="mono" style="font-size:13px;color:#555;margin-top:4px"></div>
+      </div>
+    </div>
+    <div class="stat-row" id="stat-row"></div>
+    <div class="dash-row">
+      <div class="ring-cell">
+        <div class="ring-wrap" style="width:130px;height:130px">
+          <svg width="130" height="130" style="transform:rotate(-90deg)">
+            <circle cx="65" cy="65" r="56" fill="none" stroke="#1e1e1e" stroke-width="8"/>
+            <circle id="dash-ring-circle" cx="65" cy="65" r="56" fill="none" stroke="#f5c518" stroke-width="8" stroke-dasharray="0 352" stroke-linecap="round" style="transition:stroke-dasharray 1s ease"/>
+          </svg>
+          <div class="ring-inner">
+            <div id="dash-ring-pct" style="font-size:24px;font-weight:800;color:#fff">0%</div>
+            <div class="mono" style="font-size:9px;color:#555;letter-spacing:1px">TODAY</div>
+          </div>
+        </div>
+        <div id="dash-ring-msg" style="text-align:center;font-size:13px;font-weight:700;color:#888"></div>
+      </div>
+      <div style="flex:1;min-width:260px">
+        <div class="mono" style="font-size:10px;color:#444;letter-spacing:1px;margin-bottom:12px">KEYSTONE HABITS</div>
+        <div id="dash-keystone-list"></div>
+        <div class="mono" style="font-size:10px;color:#444;letter-spacing:1px;margin:16px 0 12px" id="other-habits-label">OTHER HABITS</div>
+        <div id="dash-other-list"></div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="mono" style="font-size:10px;color:#444;letter-spacing:1px;margin-bottom:14px">PERFORMANCE BY CATEGORY</div>
+    <div class="cat-grid" id="cat-grid"></div>
+  </div>
+
+  <!-- DAILY -->
+  <div id="view-daily" class="view">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:10px">
+      <div>
+        <div style="font-size:26px;font-weight:800;color:#fff">Daily Stack</div>
+        <div id="daily-date-label" class="mono" style="font-size:13px;color:#555;margin-top:4px"></div>
+      </div>
+      <input type="date" id="daily-date-picker" class="input-field" style="width:160px;font-size:13px"/>
+    </div>
+    <div id="daily-list"></div>
+  </div>
+
+  <!-- WEEKLY -->
+  <div id="view-weekly" class="view">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:10px">
+      <div>
+        <div style="font-size:26px;font-weight:800;color:#fff">Weekly View</div>
+        <div id="weekly-label" class="mono" style="font-size:13px;color:#555;margin-top:4px"></div>
+      </div>
+      <input type="date" id="weekly-date-picker" class="input-field" style="width:160px;font-size:13px"/>
+    </div>
+    <div style="overflow-x:auto"><table id="weekly-table"></table></div>
+  </div>
+
+  <!-- ANALYTICS -->
+  <div id="view-analytics" class="view">
+    <div style="margin-bottom:28px">
+      <div style="font-size:26px;font-weight:800;color:#fff">Analytics</div>
+      <div class="mono" style="font-size:13px;color:#555;margin-top:4px">14-day performance intelligence</div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px" id="analytics-grid"></div>
+  </div>
+
+  <!-- LIBRARY -->
+  <div id="view-library" class="view">
+    <div style="margin-bottom:20px">
+      <div style="font-size:26px;font-weight:800;color:#fff">Habit Library</div>
+      <div class="mono" style="font-size:13px;color:#555;margin-top:4px">50 elite habits — science-backed. Click a card to reveal the science.</div>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap" id="lib-filters"></div>
+    <div class="lib-grid" id="lib-grid"></div>
+  </div>
+
+  <!-- REFLECT -->
+  <div id="view-reflect" class="view">
+    <div style="margin-bottom:24px">
+      <div style="font-size:26px;font-weight:800;color:#fff">Weekly Reflection</div>
+      <div class="mono" style="font-size:13px;color:#555;margin-top:4px" id="reflect-subtitle"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px" id="reflect-grid">
+      <div class="card" style="grid-column:1/-1" id="reflect-snapshot"></div>
+      <div class="card">
+        <div class="label-sm">🏆 Wins This Week</div>
+        <textarea id="ref-wins" class="input-field" style="height:90px" placeholder="What went well? What momentum did you build?"></textarea>
+      </div>
+      <div class="card">
+        <div class="label-sm">⚡ What I Struggled With</div>
+        <textarea id="ref-struggles" class="input-field" style="height:90px" placeholder="Which habits did you skip? What obstacles showed up?"></textarea>
+      </div>
+      <div class="card">
+        <div class="label-sm">🔧 Adjustments for Next Week</div>
+        <textarea id="ref-adjust" class="input-field" style="height:90px" placeholder="What will you change? What will you protect?"></textarea>
+      </div>
+      <div class="card">
+        <div class="label-sm">😊 Mood Rating</div>
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
+          <input type="range" min="1" max="10" value="7" id="ref-mood" style="flex:1"/>
+          <span id="ref-mood-val" style="font-size:26px;font-weight:800;color:#f5c518">7</span>
+        </div>
+        <div class="label-sm">✨ One Word for This Week</div>
+        <input type="text" id="ref-word" class="input-field" placeholder="e.g. Focused, Unstoppable, Reset..."/>
+      </div>
+      <div style="grid-column:1/-1">
+        <button class="btn-gold" style="padding:14px 32px;font-size:15px" onclick="saveReflection()" id="reflect-save-btn">Save Reflection →</button>
+      </div>
+      <div class="card" style="grid-column:1/-1;display:none" id="past-reflections-card">
+        <div class="label-sm">PAST REFLECTIONS</div>
+        <div id="past-reflections-list"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ADD HABIT MODAL -->
+<div id="add-modal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeAddModal()">
+  <div class="modal-box">
+    <div style="font-size:20px;font-weight:800;color:#fff;margin-bottom:6px">Add to Your Stack</div>
+    <div class="mono" style="font-size:11px;color:#555;margin-bottom:24px">Custom habit or choose from library</div>
+    <div style="margin-bottom:14px">
+      <label class="label-sm">Habit Name</label>
+      <input type="text" id="new-habit-name" class="input-field" placeholder="e.g. 5 AM wake-up" onkeydown="if(event.key==='Enter')addHabit()"/>
+    </div>
+    <div class="grid2" style="margin-bottom:14px">
+      <div>
+        <label class="label-sm">Category</label>
+        <select id="new-habit-cat" class="select-field"></select>
+      </div>
+      <div>
+        <label class="label-sm">Difficulty</label>
+        <select id="new-habit-diff" class="select-field">
+          <option>Easy</option><option>Medium</option><option>Hard</option>
+        </select>
+      </div>
+      <div>
+        <label class="label-sm">Time of Day</label>
+        <select id="new-habit-time" class="select-field">
+          <option>Morning</option><option>Afternoon</option><option>Evening</option><option>Anytime</option>
+        </select>
+      </div>
+      <div>
+        <label class="label-sm">Icon</label>
+        <select id="new-habit-icon" class="select-field">
+          <option>⭐</option><option>🔥</option><option>💪</option><option>🧠</option><option>📚</option>
+          <option>💧</option><option>🏃</option><option>🎯</option><option>✍️</option><option>🧘</option>
+          <option>💰</option><option>❤️</option><option>🌙</option><option>⚡</option><option>🛡️</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px">
+      <button class="btn-outline" onclick="closeAddModal()">Cancel</button>
+      <button class="btn-gold" onclick="addHabit()">Add to Stack</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── DATA ─────────────────────────────────────────────────────────────────────
+const ELITE_HABITS = [
+  {name:"Wake by 5:30 AM",category:"Body",icon:"🌅",difficulty:"Hard",time:"Morning",keystone:true,science:"Gains 2–3 hrs of uncontested focus daily. Used by 90% of Fortune 500 CEOs."},
+  {name:"Exercise 30+ minutes",category:"Body",icon:"🏋️",difficulty:"Medium",time:"Morning",keystone:true,science:"Raises BDNF — the brain's growth factor. Equivalent to an antidepressant in clinical trials."},
+  {name:"Drink 2L of water",category:"Body",icon:"💧",difficulty:"Easy",time:"Anytime",keystone:false,science:"Even 1% dehydration impairs cognitive performance by up to 12%."},
+  {name:"Cold shower (2 min)",category:"Body",icon:"🚿",difficulty:"Hard",time:"Morning",keystone:true,science:"Raises dopamine 250% above baseline for up to 3 hours. Builds stress resilience."},
+  {name:"Sleep 7–8 hours",category:"Body",icon:"😴",difficulty:"Medium",time:"Evening",keystone:true,science:"Sleep deprivation mimics being legally drunk. Memory consolidation happens entirely during sleep."},
+  {name:"Walk 10,000 steps",category:"Body",icon:"🚶",difficulty:"Medium",time:"Anytime",keystone:false,science:"Reduces all-cause mortality risk by 31%. Enhances creative thinking via bilateral movement."},
+  {name:"Stretch or yoga (10 min)",category:"Body",icon:"🧘",difficulty:"Easy",time:"Morning",keystone:false,science:"Activates the parasympathetic nervous system, shifting the brain from stress to growth mode."},
+  {name:"No alcohol",category:"Body",icon:"🚫",difficulty:"Hard",time:"Anytime",keystone:false,science:"Even one drink disrupts REM sleep by 24%. Compounding clarity compounds weekly."},
+  {name:"Eat clean meals (3x)",category:"Body",icon:"🥗",difficulty:"Medium",time:"Anytime",keystone:false,science:"Blood glucose stability directly correlates with mood stability and decision quality."},
+  {name:"No screens 1hr before bed",category:"Body",icon:"📵",difficulty:"Medium",time:"Evening",keystone:false,science:"Blue light suppresses melatonin by 50%, delaying sleep onset by 90+ minutes on average."},
+  {name:"Meditate (10–20 min)",category:"Mind",icon:"🧠",difficulty:"Medium",time:"Morning",keystone:true,science:"8 weeks of daily meditation measurably thickens the prefrontal cortex — the CEO of your brain."},
+  {name:"Gratitude journal (3 items)",category:"Mind",icon:"🙏",difficulty:"Easy",time:"Morning",keystone:true,science:"Rewires the reticular activating system to scan for opportunity over threat. Joy is trainable."},
+  {name:"Evening journaling",category:"Mind",icon:"📓",difficulty:"Easy",time:"Evening",keystone:false,science:"Externalizing thoughts reduces cognitive load. Used by Darwin, Einstein, and Da Vinci."},
+  {name:"Positive affirmations",category:"Mind",icon:"✨",difficulty:"Easy",time:"Morning",keystone:false,science:"Self-affirmation activates reward centers and reduces defensiveness to performance feedback."},
+  {name:"Visualize your goals (5 min)",category:"Mind",icon:"🎯",difficulty:"Easy",time:"Morning",keystone:false,science:"Mental rehearsal activates the same motor neurons as physical practice. Used by Olympic athletes."},
+  {name:"Digital detox (1hr)",category:"Mind",icon:"🌿",difficulty:"Hard",time:"Anytime",keystone:false,science:"Social media activates the same dopamine pathways as slot machines. Recovery is exponential."},
+  {name:"Deep breathing (4-7-8)",category:"Mind",icon:"🫁",difficulty:"Easy",time:"Anytime",keystone:false,science:"Activates the vagus nerve. Physiological sigh is the fastest known stress-reduction technique."},
+  {name:"No news before 10 AM",category:"Mind",icon:"🚫",difficulty:"Medium",time:"Morning",keystone:false,science:"Morning cortisol is highest. Consuming crisis content spikes anxiety before your day begins."},
+  {name:"Plan top 3 priorities",category:"Performance",icon:"📋",difficulty:"Easy",time:"Morning",keystone:true,science:"The MIT method outperforms to-do lists by 3x in daily output studies."},
+  {name:"Deep work session (90 min)",category:"Performance",icon:"⚡",difficulty:"Hard",time:"Morning",keystone:true,science:"Flow state takes 23 min to enter after distraction. 90-min blocks maximize peak output windows."},
+  {name:"Review goals (weekly)",category:"Performance",icon:"🗺️",difficulty:"Easy",time:"Morning",keystone:true,science:"Written goals are 42% more likely to be achieved than unwritten ones (Dr. Gail Matthews, 2015)."},
+  {name:"Inbox zero",category:"Performance",icon:"📬",difficulty:"Medium",time:"Anytime",keystone:false,science:"Context-switching to email costs 23 minutes of recovery time per interruption (UC Irvine study)."},
+  {name:"Organize workspace",category:"Performance",icon:"🗂️",difficulty:"Easy",time:"Morning",keystone:false,science:"Cluttered environments raise cortisol. A clear desk creates a clear mental state."},
+  {name:"Time-block your calendar",category:"Performance",icon:"🗓️",difficulty:"Medium",time:"Morning",keystone:false,science:"Parkinson's Law: work expands to fill time available. Blocks create urgency and compression."},
+  {name:"No multitasking",category:"Performance",icon:"🎯",difficulty:"Hard",time:"Anytime",keystone:false,science:"Multitasking reduces IQ by 10–15 points — more than sleep deprivation (University of London)."},
+  {name:"Single-tasking sprints (25 min)",category:"Performance",icon:"⏱️",difficulty:"Medium",time:"Anytime",keystone:false,science:"Pomodoro technique increases output by 25% and reduces mental fatigue through structured breaks."},
+  {name:"Read 20 pages",category:"Growth",icon:"📚",difficulty:"Medium",time:"Evening",keystone:true,science:"20 pages/day = 18 books/year. Warren Buffett reads 500 pages daily. Knowledge compounds."},
+  {name:"Learn one new thing",category:"Growth",icon:"🔬",difficulty:"Easy",time:"Anytime",keystone:false,science:"Neuroplasticity peaks with novel stimuli. Daily learning measurably slows cognitive aging."},
+  {name:"Practice a skill (30 min)",category:"Growth",icon:"🎸",difficulty:"Medium",time:"Anytime",keystone:false,science:"10,000-hour rule requires deliberate practice — focused, feedback-rich repetition."},
+  {name:"Listen to educational podcast",category:"Growth",icon:"🎧",difficulty:"Easy",time:"Anytime",keystone:false,science:"Converts dead time into learning. Compounding knowledge with zero extra time."},
+  {name:"Write 500 words",category:"Growth",icon:"✍️",difficulty:"Medium",time:"Anytime",keystone:false,science:"Writing externalizes thought and forces clarity. If you can't write it clearly, you don't think it clearly."},
+  {name:"Review flashcards (Anki)",category:"Growth",icon:"🃏",difficulty:"Easy",time:"Anytime",keystone:false,science:"Spaced repetition is the most effective learning method known. Retention improves 200–400%."},
+  {name:"Track daily expenses",category:"Finance",icon:"💳",difficulty:"Easy",time:"Evening",keystone:true,science:"Awareness of spending reduces it by 15–20%. What gets measured gets managed."},
+  {name:"No-spend day",category:"Finance",icon:"🔒",difficulty:"Medium",time:"Anytime",keystone:false,science:"Builds financial discipline and surfaces unconscious spending patterns."},
+  {name:"Invest / save fixed amount",category:"Finance",icon:"📈",difficulty:"Hard",time:"Anytime",keystone:true,science:"$100/month invested at 10% return = $1M in 45 years. Consistency, not amount, is the multiplier."},
+  {name:"Review weekly budget",category:"Finance",icon:"📊",difficulty:"Medium",time:"Anytime",keystone:false,science:"People who review finances weekly accumulate 4x more wealth than those who check monthly."},
+  {name:"One financial learning",category:"Finance",icon:"💡",difficulty:"Easy",time:"Anytime",keystone:false,science:"Financial literacy is the highest-ROI education. Most wealth destruction comes from ignorance."},
+  {name:"Call family / close friend",category:"Relationships",icon:"📞",difficulty:"Easy",time:"Anytime",keystone:true,science:"Harvard 85-year study found relationships — not wealth or fame — are the single predictor of happiness."},
+  {name:"Express genuine gratitude",category:"Relationships",icon:"💌",difficulty:"Easy",time:"Anytime",keystone:false,science:"Expressing gratitude strengthens social bonds and boosts serotonin in both giver and receiver."},
+  {name:"Help or mentor someone",category:"Relationships",icon:"🤝",difficulty:"Medium",time:"Anytime",keystone:false,science:"Givers rise to the top in long-term career studies (Adam Grant, Give and Take). Generosity compounds."},
+  {name:"Network intentionally",category:"Relationships",icon:"🌐",difficulty:"Hard",time:"Anytime",keystone:false,science:"85% of jobs are filled through networking. One strategic relationship can change your entire trajectory."},
+  {name:"Quality time with loved ones",category:"Relationships",icon:"❤️",difficulty:"Medium",time:"Evening",keystone:false,science:"Presence, not duration, defines relationship quality. Undivided attention is the rarest gift."},
+  {name:"Make your bed",category:"Discipline",icon:"🛏️",difficulty:"Easy",time:"Morning",keystone:true,science:"Admiral McRaven: completing one task first builds momentum. Keystone habit that triggers other order."},
+  {name:"Cold plunge / ice bath",category:"Discipline",icon:"🧊",difficulty:"Hard",time:"Morning",keystone:false,science:"Voluntary discomfort builds stress tolerance. Boosts norepinephrine 300% (Andrew Huberman)."},
+  {name:"No phone first hour",category:"Discipline",icon:"📴",difficulty:"Hard",time:"Morning",keystone:true,science:"Checking your phone first thing hands your attention and agenda to others. Own your morning."},
+  {name:"Weekly review (Sunday)",category:"Discipline",icon:"🔄",difficulty:"Medium",time:"Anytime",keystone:true,science:"GTD methodology. Weekly reviews create the clarity to operate in flow the entire following week."},
+  {name:"Evening shutdown ritual",category:"Discipline",icon:"🌙",difficulty:"Easy",time:"Evening",keystone:false,science:"Defined work end-times reduce rumination and support psychological detachment — key to recovery."},
+  {name:"Limit social media (< 30 min)",category:"Discipline",icon:"⏳",difficulty:"Hard",time:"Anytime",keystone:false,science:"Every hour of social media is associated with 8% lower life satisfaction (Hunt et al., 2018)."},
+];
+
+const CATEGORIES = ["Body","Mind","Performance","Growth","Finance","Relationships","Discipline"];
+const CAT_CONFIG = {
+  Body:          {color:"#ef6c4a",bg:"#1a0e0b",glyph:"⚡"},
+  Mind:          {color:"#7c6bef",bg:"#100e1a",glyph:"🧠"},
+  Performance:   {color:"#f5c518",bg:"#1a1700",glyph:"🎯"},
+  Growth:        {color:"#4ade80",bg:"#081a0e",glyph:"🚀"},
+  Finance:       {color:"#38bdf8",bg:"#05121a",glyph:"💎"},
+  Relationships: {color:"#f472b6",bg:"#1a0910",glyph:"❤️"},
+  Discipline:    {color:"#fb923c",bg:"#1a0d05",glyph:"🔥"},
+};
+const DIFF_CONFIG = {
+  Easy:  {color:"#4ade80",label:"EASY"},
+  Medium:{color:"#f5c518",label:"MED"},
+  Hard:  {color:"#ef6c4a",label:"HARD"},
+};
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let habits = ELITE_HABITS.filter(h=>h.keystone).slice(0,8).map((h,i)=>({...h,id:i+1}));
+let logs = [];
+let nextId = 500;
+let currentView = "dashboard";
+let selectedDate = todayStr();
+let libFilter = "All";
+let expandedLib = null;
+let reflections = [];
+
+// Seed logs for past 14 days
+(function seedLogs(){
+  habits.forEach(h=>{
+    for(let i=13;i>=0;i--){
+      const d=new Date(); d.setDate(d.getDate()-i);
+      const ds=d.toISOString().split("T")[0];
+      const prob=h.difficulty==="Easy"?.85:h.difficulty==="Medium"?.72:.58;
+      if(Math.random()<prob) logs.push({id:nextId++,habitId:h.id,date:ds,completed:true,note:""});
+    }
+  });
+})();
+
+// ─── HELPERS ──────────────────────────────────────────────────────────────────
+function todayStr(){return new Date().toISOString().split("T")[0]}
+function dateLabel(d){return new Date(d+"T00:00:00").toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"})}
+function weekNum(d){const dt=new Date(d);const s=new Date(dt.getFullYear(),0,1);return Math.ceil(((dt-s)/86400000+s.getDay()+1)/7)}
+function getLog(hid,date){return logs.find(l=>l.habitId===hid&&l.date===date)}
+function getStreak(hid){
+  let streak=0,d=new Date();
+  while(true){const ds=d.toISOString().split("T")[0];if(logs.find(l=>l.habitId===hid&&l.date===ds&&l.completed)){streak++;d.setDate(d.getDate()-1)}else break;}
+  return streak;
+}
+function completionRate(hid,days=7){
+  let c=0;
+  for(let i=0;i<days;i++){const d=new Date();d.setDate(d.getDate()-i);if(logs.find(l=>l.habitId===hid&&l.date===d.toISOString().split("T")[0]&&l.completed))c++;}
+  return Math.round(c/days*100);
+}
+function last7Days(){
+  return Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));return d.toISOString().split("T")[0]});
+}
+function weekDates(baseDate){
+  const arr=[],base=new Date(baseDate+"T00:00:00");
+  const day=base.getDay(),monday=new Date(base);
+  monday.setDate(base.getDate()-(day===0?6:day-1));
+  for(let i=0;i<7;i++){const d=new Date(monday);d.setDate(monday.getDate()+i);arr.push(d.toISOString().split("T")[0]);}
+  return arr;
+}
+function tagHTML(color,text){return `<span class="tag" style="background:${color}22;color:${color}">${text}</span>`}
+function makeProgressBar(pct,color,height="4px"){
+  return `<div style="height:${height};background:#1e1e1e;border-radius:2px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${color};border-radius:2px;transition:width .8s ease"></div></div>`;
+}
+function sparkBarsHTML(hid,color){
+  const days=last7Days();
+  return `<div class="spark-bar">${days.map(d=>{
+    const done=logs.find(l=>l.habitId===hid&&l.date===d&&l.completed);
+    return `<div style="height:${done?'20px':'6px'};background:${done?color:'#1e1e1e'}"></div>`;
+  }).join("")}</div>`;
+}
+function ringHTML(pct,size,stroke,color,innerHTML){
+  const r=(size-stroke)/2,circ=2*Math.PI*r,dash=(pct/100)*circ;
+  return `<div class="ring-wrap" style="width:${size}px;height:${size}px;flex-shrink:0">
+    <svg width="${size}" height="${size}" style="transform:rotate(-90deg)">
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#1e1e1e" stroke-width="${stroke}"/>
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}" stroke-dasharray="${dash} ${circ}" stroke-linecap="round" style="transition:stroke-dasharray 1s ease"/>
+    </svg>
+    <div class="ring-inner">${innerHTML}</div>
+  </div>`;
+}
+
+function showToast(msg,type="success"){
+  const t=document.getElementById("toast");
+  t.textContent=msg;
+  t.style.display="block";
+  t.style.background=type==="warn"?"#2a1a00":"#0a1a0a";
+  t.style.border=`1px solid ${type==="warn"?"#f5c51833":"#4ade8033"}`;
+  t.style.color=type==="warn"?"#f5c518":"#4ade80";
+  t.style.animation="none";
+  void t.offsetWidth;
+  t.style.animation="toastIn .3s ease both";
+  clearTimeout(t._timer);
+  t._timer=setTimeout(()=>t.style.display="none",2500);
+}
+
+function toggle(hid,date){
+  const ex=getLog(hid,date);
+  if(ex) ex.completed=!ex.completed;
+  else logs.push({id:nextId++,habitId:hid,date,completed:true,note:""});
+  renderAll();
+}
+
+// ─── SWITCH VIEW ──────────────────────────────────────────────────────────────
+function switchView(v){
+  currentView=v;
+  document.querySelectorAll(".view").forEach(el=>el.classList.remove("active"));
+  document.getElementById("view-"+v).classList.add("active");
+  document.querySelectorAll(".nav-btn,.mob-nav-btn").forEach(btn=>{
+    btn.classList.toggle("active",btn.dataset.view===v);
+  });
+  renderView(v);
+}
+
+// ─── RENDER HABIT CARD ────────────────────────────────────────────────────────
+function habitCardHTML(h,date){
+  const log=getLog(h.id,date);
+  const done=log?.completed||false;
+  const cfg=CAT_CONFIG[h.category]||CAT_CONFIG.Body;
+  const streak=getStreak(h.id);
+  const diffCfg=DIFF_CONFIG[h.difficulty];
+  return `<div class="habit-card" style="background:${done?cfg.bg:'#111'};border-color:${done?cfg.color+'33':'#1e1e1e'}">
+    <div class="check-ring" style="background:${done?cfg.color:'transparent'};border-color:${done?cfg.color:'#333'};color:#000" onclick="toggle(${h.id},'${date}')">
+      ${done?'✓':''}
+    </div>
+    <span style="font-size:18px">${h.icon}</span>
+    <div style="flex:1;min-width:0">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span style="font-weight:700;font-size:14px;color:${done?cfg.color:'#e8e8e8'};text-decoration:${done?'line-through':'none'}">${h.name}</span>
+        ${h.keystone?tagHTML('#f5c518','KEYSTONE'):''}
+      </div>
+      <div style="display:flex;gap:6px;margin-top:5px;flex-wrap:wrap;align-items:center">
+        ${tagHTML(cfg.color,h.category.toUpperCase())}
+        ${tagHTML(diffCfg.color,diffCfg.label)}
+        <span class="mono" style="font-size:11px;color:#444">${h.time}</span>
+      </div>
+    </div>
+    ${sparkBarsHTML(h.id,cfg.color)}
+    ${streak>0?`<div style="text-align:right;flex-shrink:0"><div style="font-size:15px;font-weight:800;color:#f5c518">🔥${streak}</div><div class="mono" style="font-size:10px;color:#444">streak</div></div>`:''}
+    <button onclick="removeHabit(${h.id})" style="background:none;border:none;cursor:pointer;color:#555;font-size:14px;padding:6px;border-radius:6px;transition:color .15s" onmouseover="this.style.color='#ef6c4a'" onmouseout="this.style.color='#555'">✕</button>
+  </div>`;
+}
+
+// ─── RENDER ALL ───────────────────────────────────────────────────────────────
+function renderAll(){
+  updateSidebar();
+  renderView(currentView);
+}
+
+function updateSidebar(){
+  const done=habits.filter(h=>getLog(h.id,todayStr())?.completed).length;
+  const pct=habits.length?Math.round(done/habits.length*100):0;
+  document.getElementById("sidebar-prog").style.width=pct+"%";
+  document.getElementById("sidebar-prog").style.background=pct>=80?"#4ade80":pct>=50?"#f5c518":"#ef6c4a";
+  document.getElementById("sidebar-pct").textContent=pct+"%";
+  document.getElementById("sidebar-count").textContent=`${done}/${habits.length} habits done`;
+  document.getElementById("mob-pct").textContent=pct+"%";
+}
+
+function renderView(v){
+  if(v==="dashboard") renderDashboard();
+  else if(v==="daily") renderDaily();
+  else if(v==="weekly") renderWeekly();
+  else if(v==="analytics") renderAnalytics();
+  else if(v==="library") renderLibrary();
+  else if(v==="reflect") renderReflect();
+}
+
+// ─── DASHBOARD ────────────────────────────────────────────────────────────────
+function renderDashboard(){
+  const done=habits.filter(h=>getLog(h.id,todayStr())?.completed).length;
+  const pct=habits.length?Math.round(done/habits.length*100):0;
+  const weeklyAvg=habits.length?Math.round(habits.reduce((a,h)=>a+completionRate(h.id,7),0)/habits.length):0;
+  const totalStreaks=habits.reduce((a,h)=>a+getStreak(h.id),0);
+  const longest=habits.reduce((a,h)=>Math.max(a,getStreak(h.id)),0);
+
+  document.getElementById("dash-date").textContent=dateLabel(todayStr())+" · Week "+weekNum(todayStr());
+
+  const stats=[
+    {label:"Today's Score",value:pct+"%",color:"#f5c518",sub:done+" of "+habits.length+" complete"},
+    {label:"Weekly Avg",value:weeklyAvg+"%",color:"#4ade80",sub:"last 7 days"},
+    {label:"Total Streaks",value:totalStreaks,color:"#7c6bef",sub:"combined days"},
+    {label:"Best Streak",value:longest+"d",color:"#ef6c4a",sub:"current longest"},
+  ];
+  document.getElementById("stat-row").innerHTML=stats.map(s=>`
+    <div class="stat-card" style="border-color:${s.color}22">
+      <div class="mono" style="font-size:10px;color:#555;letter-spacing:1px;margin-bottom:8px">${s.label.toUpperCase()}</div>
+      <div style="font-size:30px;font-weight:800;color:${s.color};line-height:1">${s.value}</div>
+      <div class="mono" style="font-size:11px;color:#444;margin-top:6px">${s.sub}</div>
+    </div>`).join("");
+
+  const circ=2*Math.PI*56,dash=(pct/100)*circ;
+  const ringColor=pct>=80?"#4ade80":pct>=50?"#f5c518":"#ef6c4a";
+  document.getElementById("dash-ring-circle").setAttribute("stroke-dasharray",`${dash} ${circ}`);
+  document.getElementById("dash-ring-circle").setAttribute("stroke",ringColor);
+  document.getElementById("dash-ring-pct").textContent=pct+"%";
+  document.getElementById("dash-ring-msg").textContent=pct===100?"🏆 Perfect Day!":pct>=80?"🔥 On fire!":pct>=50?"💪 Keep going!":"⚡ Start now";
+  document.getElementById("dash-ring-msg").style.color=pct>=80?"#4ade80":"#888";
+
+  const ks=habits.filter(h=>h.keystone);
+  const oth=habits.filter(h=>!h.keystone);
+  document.getElementById("dash-keystone-list").innerHTML=ks.length?ks.map(h=>habitCardHTML(h,todayStr())).join(""):`<div style="color:#444;font-size:13px;padding:20px 0">No keystone habits yet. Add from Library 📚</div>`;
+  document.getElementById("other-habits-label").style.display=oth.length?"block":"none";
+  document.getElementById("dash-other-list").innerHTML=oth.map(h=>habitCardHTML(h,todayStr())).join("");
+
+  document.getElementById("cat-grid").innerHTML=CATEGORIES.map(cat=>{
+    const ch=habits.filter(h=>h.category===cat);
+    if(!ch.length)return"";
+    const cfg=CAT_CONFIG[cat];
+    const rate=Math.round(ch.reduce((a,h)=>a+completionRate(h.id,7),0)/ch.length);
+    return `<div style="background:#111;border:1px solid ${cfg.color}22;border-radius:10px;padding:14px 16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-size:13px;font-weight:700;color:${cfg.color}">${cfg.glyph} ${cat}</span>
+        <span class="mono" style="font-size:12px;color:#fff;font-weight:700">${rate}%</span>
+      </div>
+      ${makeProgressBar(rate,cfg.color)}
+      <div class="mono" style="font-size:10px;color:#444;margin-top:6px">${ch.length} habit${ch.length>1?'s':''} · 7-day avg</div>
+    </div>`;
+  }).join("");
+}
+
+// ─── DAILY ────────────────────────────────────────────────────────────────────
+function renderDaily(){
+  document.getElementById("daily-date-label").textContent=dateLabel(selectedDate);
+  document.getElementById("daily-date-picker").value=selectedDate;
+  const times=["Morning","Afternoon","Evening","Anytime"];
+  let html="";
+  times.forEach(time=>{
+    const hs=habits.filter(h=>h.time===time);
+    if(!hs.length)return;
+    const done=hs.filter(h=>getLog(h.id,selectedDate)?.completed).length;
+    html+=`<div style="margin-bottom:28px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div class="mono" style="font-size:11px;color:#555;letter-spacing:1.5px">${time.toUpperCase()}</div>
+        <div class="mono" style="font-size:11px;color:#444">${done}/${hs.length}</div>
+      </div>
+      ${hs.map(h=>habitCardHTML(h,selectedDate)).join("")}
+    </div>`;
+  });
+  document.getElementById("daily-list").innerHTML=html||`<div style="text-align:center;padding:60px;color:#444">No habits yet. Build your stack 🏗️</div>`;
+}
+
+// ─── WEEKLY ───────────────────────────────────────────────────────────────────
+function renderWeekly(){
+  document.getElementById("weekly-date-picker").value=selectedDate;
+  const dates=weekDates(selectedDate);
+  const dayNames=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+  document.getElementById("weekly-label").textContent=`Week ${weekNum(dates[0])} · ${dateLabel(dates[0])} → ${dateLabel(dates[6])}`;
+
+  let html=`<thead><tr>
+    <th style="text-align:left;min-width:160px">HABIT</th>
+    ${dates.map((d,i)=>`<th style="text-align:center;min-width:52px;color:${d===todayStr()?'#f5c518':'#444'}">
+      <div>${dayNames[i]}</div><div style="font-size:12px">${new Date(d+"T00:00:00").getDate()}</div>
+    </th>`).join("")}
+    <th style="text-align:center;min-width:48px">7D</th>
+  </tr></thead><tbody>`;
+
+  habits.forEach(h=>{
+    const cfg=CAT_CONFIG[h.category]||CAT_CONFIG.Body;
+    const rate=completionRate(h.id,7);
+    html+=`<tr>
+      <td style="border-left:3px solid ${cfg.color};min-width:160px">
+        <div style="font-weight:700;color:#e8e8e8;font-size:13px">${h.icon} ${h.name}</div>
+        ${tagHTML(cfg.color,h.category.toUpperCase())}
+      </td>
+      ${dates.map(d=>{
+        const done=getLog(h.id,d)?.completed;
+        return `<td style="text-align:center;background:${d===todayStr()?'#141414':'transparent'}">
+          <div class="check-ring" style="margin:0 auto;background:${done?cfg.color:'transparent'};border-color:${done?cfg.color:'#333'};color:#000" onclick="toggle(${h.id},'${d}')">
+            ${done?'✓':''}
+          </div>
+        </td>`;
+      }).join("")}
+      <td style="text-align:center">
+        <span class="mono" style="font-weight:700;font-size:13px;color:${rate>=80?'#4ade80':rate>=50?'#f5c518':'#ef6c4a'}">${rate}%</span>
+      </td>
+    </tr>`;
+  });
+  html+="</tbody>";
+  document.getElementById("weekly-table").innerHTML=html;
+}
+
+// ─── ANALYTICS ────────────────────────────────────────────────────────────────
+function renderAnalytics(){
+  const days7=last7Days();
+  const sorted=[...habits].sort((a,b)=>completionRate(b.id,14)-completionRate(a.id,14));
+  document.getElementById("analytics-grid").innerHTML=sorted.map(h=>{
+    const cfg=CAT_CONFIG[h.category]||CAT_CONFIG.Body;
+    const r14=completionRate(h.id,14);
+    const r7=completionRate(h.id,7);
+    const streak=getStreak(h.id);
+    const trend=r7-r14;
+    const diffCfg=DIFF_CONFIG[h.difficulty];
+    return `<div class="card" style="border-color:${cfg.color}22;box-shadow:0 0 30px ${cfg.color}11">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px">
+        <div>
+          <div style="font-weight:700;font-size:15px;color:#fff;margin-bottom:4px">${h.icon} ${h.name}</div>
+          <div style="display:flex;gap:6px">${tagHTML(cfg.color,h.category.toUpperCase())} ${tagHTML(diffCfg.color,diffCfg.label)}</div>
+        </div>
+        ${ringHTML(r14,56,5,cfg.color,`<span style="font-size:10px;font-weight:800;color:${cfg.color}">${r14}%</span>`)}
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px">
+        ${[
+          {label:"7-Day",val:r7+"%",color:r7>=70?"#4ade80":"#f5c518"},
+          {label:"Streak",val:streak+"d",color:"#f5c518"},
+          {label:"Trend",val:(trend>=0?"▲":"▼")+Math.abs(trend)+"%",color:trend>=0?"#4ade80":"#ef6c4a"},
+        ].map(s=>`<div style="background:#0c0c0c;border-radius:8px;padding:10px;text-align:center">
+          <div class="mono" style="font-size:9px;color:#444;margin-bottom:4px">${s.label.toUpperCase()}</div>
+          <div style="font-weight:800;font-size:16px;color:${s.color}">${s.val}</div>
+        </div>`).join("")}
+      </div>
+      <div class="mono" style="font-size:10px;color:#444;margin-bottom:6px">LAST 7 DAYS</div>
+      <div style="display:flex;gap:3px;align-items:flex-end;height:32px">
+        ${days7.map(d=>{
+          const done=logs.find(l=>l.habitId===h.id&&l.date===d&&l.completed);
+          return `<div style="flex:1;height:${done?'28px':'8px'};background:${done?cfg.color:'#1e1e1e'};border-radius:3px;transition:height .4s ease"></div>`;
+        }).join("")}
+      </div>
+      ${h.science?`<div style="margin-top:12px;padding:10px 12px;background:#0c0c0c;border-radius:8px;font-size:11px;color:#666;line-height:1.5;font-style:italic;border-left:2px solid ${cfg.color}44">🔬 ${h.science}</div>`:''}
+    </div>`;
+  }).join("")||`<div style="text-align:center;padding:60px;color:#444">Add habits to see analytics 📊</div>`;
+}
+
+// ─── LIBRARY ──────────────────────────────────────────────────────────────────
+function renderLibrary(){
+  // Filters
+  const filters=["All",...CATEGORIES];
+  const catColors={All:"#f5c518",...Object.fromEntries(CATEGORIES.map(c=>[c,CAT_CONFIG[c].color]))};
+  document.getElementById("lib-filters").innerHTML=filters.map(cat=>{
+    const color=catColors[cat];
+    const active=libFilter===cat;
+    return `<button class="filter-pill ${active?'active':''}" style="--pill-color:${color};--pill-bg:${color}22" onclick="setLibFilter('${cat}')">${cat}</button>`;
+  }).join("");
+
+  const filtered=libFilter==="All"?ELITE_HABITS:ELITE_HABITS.filter(h=>h.category===libFilter);
+  document.getElementById("lib-grid").innerHTML=filtered.map((lib,i)=>{
+    const cfg=CAT_CONFIG[lib.category];
+    const added=habits.find(h=>h.name===lib.name);
+    const expanded=expandedLib===i;
+    const diffCfg=DIFF_CONFIG[lib.difficulty];
+    return `<div class="lib-card" style="border-color:${added?cfg.color+'44':'#1e1e1e'}" onclick="toggleLibExpand(${i})">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div style="flex:1;margin-right:10px">
+          <div style="font-weight:700;font-size:14px;color:#e8e8e8;margin-bottom:6px">${lib.icon} ${lib.name}</div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap">
+            ${tagHTML(cfg.color,lib.category.toUpperCase())}
+            ${tagHTML(diffCfg.color,diffCfg.label)}
+            ${lib.keystone?tagHTML('#f5c518','KEYSTONE'):''}
+          </div>
+        </div>
+        <button onclick="event.stopPropagation();addFromLib(${ELITE_HABITS.indexOf(lib)})" style="background:${added?'transparent':'#f5c518'};color:${added?'#555':'#080808'};border:${added?'1px solid #2a2a2a':'none'};border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0;font-family:'Syne',sans-serif">
+          ${added?'✓ Added':'+ Add'}
+        </button>
+      </div>
+      ${expanded&&lib.science?`<div style="margin-top:12px;padding:10px 12px;background:#0c0c0c;border-radius:8px;font-size:12px;color:#888;line-height:1.6;border-left:2px solid ${cfg.color}">🔬 ${lib.science}</div>`:''}
+      ${!expanded?`<div class="mono" style="font-size:10px;color:#333;margin-top:8px">Click to reveal science ↓</div>`:''}
+    </div>`;
+  }).join("");
+}
+
+function setLibFilter(cat){libFilter=cat;renderLibrary()}
+function toggleLibExpand(i){expandedLib=expandedLib===i?null:i;renderLibrary()}
+function addFromLib(idx){
+  const lib=ELITE_HABITS[idx];
+  if(habits.find(h=>h.name===lib.name)){showToast("Already in your stack!","warn");return;}
+  habits.push({...lib,id:nextId++});
+  showToast(`"${lib.name}" added! 🚀`);
+  renderAll();
+}
+
+// ─── REFLECT ──────────────────────────────────────────────────────────────────
+function renderReflect(){
+  document.getElementById("reflect-subtitle").textContent=`Week ${weekNum(todayStr())} · High performers review weekly`;
+  document.getElementById("reflect-save-btn").textContent=`Save Week ${weekNum(todayStr())} Reflection →`;
+
+  const weeklyAvg=habits.length?Math.round(habits.reduce((a,h)=>a+completionRate(h.id,7),0)/habits.length):0;
+  const topHabits=[...habits].sort((a,b)=>completionRate(b.id,7)-completionRate(a.id,7)).slice(0,5);
+  const ringColor=weeklyAvg>=80?"#4ade80":"#f5c518";
+
+  document.getElementById("reflect-snapshot").innerHTML=`
+    <div class="mono" style="font-size:10px;color:#555;letter-spacing:1px;margin-bottom:16px">WEEK ${weekNum(todayStr())} PERFORMANCE SNAPSHOT</div>
+    <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:center">
+      ${ringHTML(weeklyAvg,90,7,ringColor,`<span style="font-size:16px;font-weight:800;color:#fff">${weeklyAvg}%</span>`)}
+      <div style="flex:1;min-width:180px">
+        ${topHabits.map(h=>{
+          const rate=completionRate(h.id,7);
+          const cfg=CAT_CONFIG[h.category];
+          return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+            <span class="mono" style="font-size:12px;color:#888;width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${h.icon} ${h.name}</span>
+            <div style="flex:1;height:4px;background:#1e1e1e;border-radius:2px">
+              <div style="height:100%;width:${rate}%;background:${cfg.color};border-radius:2px;transition:width .8s ease"></div>
+            </div>
+            <span class="mono" style="font-size:11px;color:${rate>=70?'#4ade80':'#f5c518'};width:35px;text-align:right">${rate}%</span>
+          </div>`;
+        }).join("")}
+      </div>
+    </div>`;
+
+  if(reflections.length>0){
+    document.getElementById("past-reflections-card").style.display="block";
+    document.getElementById("past-reflections-list").innerHTML=[...reflections].reverse().map(r=>`
+      <div style="display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid #1a1a1a">
+        <div class="mono" style="font-size:12px;color:#f5c518;font-weight:700">W${r.week}</div>
+        <div class="mono" style="font-size:12px;color:#888;flex:1">"${r.word||'—'}"</div>
+        <div style="font-size:18px;font-weight:800;color:${r.mood>=8?'#4ade80':r.mood>=5?'#f5c518':'#ef6c4a'}">${r.mood}/10</div>
+      </div>`).join("");
+  }
+}
+
+function saveReflection(){
+  const mood=parseInt(document.getElementById("ref-mood").value);
+  reflections.push({
+    wins:document.getElementById("ref-wins").value,
+    struggles:document.getElementById("ref-struggles").value,
+    adjust:document.getElementById("ref-adjust").value,
+    mood,
+    word:document.getElementById("ref-word").value,
+    week:weekNum(todayStr()),date:todayStr()
+  });
+  document.getElementById("ref-wins").value="";
+  document.getElementById("ref-struggles").value="";
+  document.getElementById("ref-adjust").value="";
+  document.getElementById("ref-mood").value=7;
+  document.getElementById("ref-mood-val").textContent=7;
+  document.getElementById("ref-word").value="";
+  showToast(`Reflection saved! 🏆 Week ${weekNum(todayStr())}`);
+  renderReflect();
+}
+
+// ─── ADD HABIT MODAL ──────────────────────────────────────────────────────────
+function openAddModal(){
+  const catSel=document.getElementById("new-habit-cat");
+  catSel.innerHTML=CATEGORIES.map(c=>`<option>${c}</option>`).join("");
+  document.getElementById("new-habit-name").value="";
+  document.getElementById("add-modal").style.display="flex";
+  setTimeout(()=>document.getElementById("new-habit-name").focus(),100);
+}
+function closeAddModal(){document.getElementById("add-modal").style.display="none"}
+function addHabit(){
+  const name=document.getElementById("new-habit-name").value.trim();
+  if(!name)return;
+  habits.push({
+    id:nextId++,name,
+    category:document.getElementById("new-habit-cat").value,
+    difficulty:document.getElementById("new-habit-diff").value,
+    time:document.getElementById("new-habit-time").value,
+    icon:document.getElementById("new-habit-icon").value,
+    keystone:false,science:""
+  });
+  closeAddModal();
+  showToast(`"${name}" added to your stack 🔥`);
+  renderAll();
+}
+function removeHabit(id){
+  habits=habits.filter(h=>h.id!==id);
+  logs=logs.filter(l=>l.habitId!==id);
+  renderAll();
+}
+
+// ─── DATE PICKERS ─────────────────────────────────────────────────────────────
+document.addEventListener("change",e=>{
+  if(e.target.id==="daily-date-picker"||e.target.id==="weekly-date-picker"){
+    selectedDate=e.target.value;
+    renderView(currentView);
+  }
+  if(e.target.id==="ref-mood"){
+    const v=e.target.value;
+    const el=document.getElementById("ref-mood-val");
+    el.textContent=v;
+    el.style.color=v>=8?"#4ade80":v>=5?"#f5c518":"#ef6c4a";
+  }
+});
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+document.getElementById("daily-date-picker").value=selectedDate;
+document.getElementById("weekly-date-picker").value=selectedDate;
+renderAll();
+</script>
+</body>
+</html>
